@@ -120,7 +120,7 @@ public class PhotorosterRestController extends PhotorosterController {
    public ResponseEntity<Void> handleCanvasOAuth2Failure(Exception exception) {
       // The user's Canvas token is missing or was revoked after the page loaded (the page itself requires consent in
       // PhotorosterController.index). The consent page can't render in a REST response, so return 401; the React app
-      // reloads the top-level page on 401, which runs the consent check again.
+      // re-loads /app/{courseId} in its own iframe on 401, which runs the consent check again.
       log.warn("Canvas OAuth2 authorization failed mid-session", exception);
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
    }

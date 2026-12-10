@@ -31,7 +31,6 @@
  * #L%
  */
 import React from 'react'
-import styled from 'styled-components'
 import axios from 'axios'
 
 import Users from 'containers/Users'
@@ -42,10 +41,10 @@ import UserModal from 'components/UserModal'
 import Loading from 'components/Loading'
 import ErrorMessages from 'components/ErrorMessages'
 
-import { mapValues, groupBy, chain, join, uniq, sortBy } from 'lodash';
+import {join} from 'lodash';
 
-import { VIEW_MODES, IMAGE_MODES, GROUPING_BY, EXPORT_OPTIONS } from 'utils/Constants'
-import { convertGroupIdsToNames, caseInsensitiveSort } from 'utils/Helper'
+import {EXPORT_OPTIONS, GROUPING_BY, IMAGE_MODES, VIEW_MODES} from 'utils/Constants'
+import {caseInsensitiveSort, convertGroupIdsToNames} from 'utils/Helper'
 
 class App extends React.Component {
   /**
@@ -59,13 +58,17 @@ class App extends React.Component {
     axios.defaults.headers.common['X-Auth-Token'] = customId;
 
     // If the user's Canvas access is missing or revoked mid-session, /app/rest/* calls return 401 (see
-    // PhotorosterRestController#handleCanvasOAuth2Failure). Reload the top-level page so the launch runs the
-    // Canvas OAuth2 consent check again; there's no in-page recovery from this state.
+    // PhotorosterRestController#handleCanvasOAuth2Failure). Re-load /app/{courseId} in this frame so
+    // PhotorosterController#index runs the Canvas OAuth2 consent check again and renders the breakout page if needed;
+    // there's no in-page recovery from this state.
+    // Must NOT touch window.top here: the tool runs in a cross-origin Canvas iframe, and reading
+    // window.top.location.reload throws "SecurityError: Blocked a frame ... from accessing a cross-origin frame".
+    // replace() (not reload()) so we never re-submit an LTI launch POST and don't add a history entry.
     axios.interceptors.response.use(
         response => response,
         error => {
             if (error.response && error.response.status === 401) {
-                window.top.location.reload();
+                window.location.replace(`/app/${window.config.courseid}`);
                 return new Promise(() => {});
             }
             return Promise.reject(error);
